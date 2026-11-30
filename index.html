@@ -6,23 +6,44 @@
 <title>Desktop Viewer</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f0f0f;color:#e0e0e0;min-height:100vh;display:flex;flex-direction:column}
-header{padding:14px 20px;background:#1a1a2e;border-bottom:1px solid #2a2a4a;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f0f0f;color:#e0e0e0;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:14px 20px;background:#1a1a2e;border-bottom:1px solid #2a2a4a;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex:none}
 .brand{font-size:1.15rem;font-weight:600;color:#7c83fd}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.controls input{background:#0f0f1a;border:1px solid #333;color:#e0e0e0;padding:8px 12px;border-radius:6px;font-size:.85rem;width:300px}
-.controls button{padding:8px 18px;border:none;border-radius:6px;font-size:.85rem;font-weight:600;cursor:pointer;transition:opacity .15s}
+.controls input{background:#0f0f1a;border:1px solid #333;color:#e0e0e0;padding:8px 12px;border-radius:6px;font-size:.85rem;width:340px;font-family:ui-monospace,Consolas,monospace}
+.controls input:disabled{opacity:.6}
+.controls button{padding:8px 16px;border:none;border-radius:6px;font-size:.85rem;font-weight:600;cursor:pointer;transition:opacity .15s}
 .controls button:hover{opacity:.85}
-.btn-c{background:#7c83fd;color:#fff}.btn-d{background:#e74c3c;color:#fff}.btn-fs{background:#2a2a4a;color:#e0e0e0}.hidden{display:none}
-.sbar{padding:6px 20px;background:#16213e;font-size:.78rem;display:flex;gap:18px;color:#888;flex-wrap:wrap}
+.controls button:disabled{opacity:.4;cursor:not-allowed}
+.btn-c{background:#7c83fd;color:#fff}
+.btn-d{background:#e74c3c;color:#fff}
+.btn-fix{background:#e0a800;color:#1a1a2e}
+.btn-fs,.btn-log{background:#2a2a4a;color:#e0e0e0}
+.hidden{display:none !important}
+.sbar{padding:6px 20px;background:#16213e;font-size:.78rem;display:flex;gap:18px;color:#888;flex-wrap:wrap;flex:none;align-items:center}
+.sbar .sep{flex:1}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;background:#555}
-.on .dot{background:#2ecc71}.off .dot{background:#e74c3c}
-.viewer{flex:1;display:flex;align-items:center;justify-content:center;padding:12px}
-canvas{max-width:100%;max-height:calc(100vh - 130px);border:1px solid #2a2a4a;border-radius:8px;background:#000;cursor:crosshair}
+.on .dot{background:#2ecc71}
+.busy .dot{background:#e0a800}
+.off .dot{background:#e74c3c}
+.viewer{flex:1;display:flex;align-items:center;justify-content:center;padding:12px;min-height:0;position:relative}
+canvas{max-width:100%;max-height:100%;border:1px solid #2a2a4a;border-radius:8px;background:#000;cursor:crosshair;outline:none}
 .viewer:fullscreen,.viewer:-webkit-full-screen{padding:0;background:#000}
 .viewer:fullscreen canvas,.viewer:-webkit-full-screen canvas{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;border:none;border-radius:0}
-.ph{text-align:center;color:#555}.ph h2{margin-bottom:8px;font-weight:400}.ph .ic{font-size:3.5rem;margin-bottom:12px;opacity:.3}
-.toast{position:fixed;bottom:20px;right:20px;padding:10px 18px;background:#e74c3c;color:#fff;border-radius:8px;font-size:.83rem;opacity:0;transition:opacity .3s;pointer-events:none}
+.ph{text-align:center;color:#555;max-width:620px}
+.ph h2{margin-bottom:8px;font-weight:400}
+.ph .ic{font-size:3.5rem;margin-bottom:12px;opacity:.3}
+.ph p{font-size:.85rem;line-height:1.6}
+.ph code{background:#1a1a2e;padding:1px 5px;border-radius:4px;color:#7c83fd}
+.err{display:none;margin-top:16px;padding:12px 16px;border:1px solid #5a2020;background:#2a1414;border-radius:8px;text-align:left;font-size:.82rem;color:#ff9c9c;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.err b{color:#fff}
+.log{flex:none;height:180px;overflow:auto;background:#0a0a12;border-top:1px solid #2a2a4a;font-family:ui-monospace,Consolas,monospace;font-size:.74rem;line-height:1.5;padding:8px 14px;color:#9aa0b5}
+.log .t{color:#4a4f66;margin-right:8px}
+.log .info{color:#9aa0b5}
+.log .ok{color:#2ecc71}
+.log .warn{color:#e0a800}
+.log .bad{color:#e74c3c}
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 18px;background:#e74c3c;color:#fff;border-radius:8px;font-size:.83rem;opacity:0;transition:opacity .3s;pointer-events:none;max-width:420px;z-index:10}
 .toast.show{opacity:1}
 </style>
 </head>
@@ -30,10 +51,12 @@ canvas{max-width:100%;max-height:calc(100vh - 130px);border:1px solid #2a2a4a;bo
 <header>
 <div class="brand">🖥️ Desktop Viewer</div>
 <div class="controls">
-<input type="text" id="url" placeholder="wss://your-tunnel-url:8765" value="ws://localhost:8765">
-<button class="btn-c" id="bc" onclick="connect()">Connect</button>
-<button class="btn-d hidden" id="bd" onclick="disconnect()">Disconnect</button>
-<button class="btn-fs" id="bfs" onclick="toggleFullscreen()" title="Toggle fullscreen (F11)">⛶ Fullscreen</button>
+<input type="text" id="url" placeholder="wss://your-tunnel-url (no port)" spellcheck="false" autocomplete="off">
+<button class="btn-c" id="bc">Connect</button>
+<button class="btn-fix hidden" id="bfix">Fix URL</button>
+<button class="btn-d hidden" id="bd">Disconnect</button>
+<button class="btn-fs" id="bfs" title="Toggle fullscreen (F11)">⛶ Fullscreen</button>
+<button class="btn-log" id="blog" title="Show/hide the connection log">Log</button>
 </div>
 </header>
 <div class="sbar" id="sbar">
@@ -41,103 +64,483 @@ canvas{max-width:100%;max-height:calc(100vh - 130px);border:1px solid #2a2a4a;bo
 <span id="fps">FPS: --</span>
 <span id="res">Resolution: --</span>
 <span id="lat">Latency: --</span>
+<span class="sep"></span>
+<span id="sec">--</span>
 </div>
 <div class="viewer" id="viewer">
-<div class="ph" id="ph"><div class="ic">🖥️</div><h2>Enter your server URL to connect</h2><p>Run <b>server.py</b> on your Windows machine, expose it with a tunnel,<br>then paste the WebSocket URL above.</p></div>
+<div class="ph" id="ph">
+<div class="ic">🖥️</div>
+<h2>Enter your server URL to connect</h2>
+<p>Run <code>server.py</code> on your Windows machine, expose it with a tunnel, then paste the
+<code>wss://</code> URL the tunnel printed — <b>without</b> a port number.</p>
+<div class="err" id="err"></div>
+</div>
 <canvas id="cv" style="display:none" tabindex="0"></canvas>
 </div>
+<pre class="log" id="log" hidden></pre>
 <div class="toast" id="toast"></div>
+
 <script>
-let ws=null,connected=false,fc=0,lt=Date.now();
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let locked=false;
-const urlInput=document.getElementById('url');
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
-function setStatus(on){
-const s=document.getElementById('st');
-s.className=on?'on':'off';
-s.innerHTML=`<span class="dot"></span>${on?'Connected':'Disconnected'}`;
-document.getElementById('bc').classList.toggle('hidden',on);
-document.getElementById('bd').classList.toggle('hidden',!on);
-document.getElementById('url').disabled=on;
+'use strict';
+
+/* ---------- elements ---------- */
+const $ = id => document.getElementById(id);
+const cv = $('cv');
+const ctx = cv.getContext('2d', { alpha: false });
+const urlInput = $('url');
+const logEl = $('log');
+const errEl = $('err');
+const phEl = $('ph');
+
+/* ---------- state ---------- */
+let ws = null;
+let connected = false;
+let connecting = false;
+let locked = false;
+let frames = 0;
+let fpsAt = Date.now();
+let pingSent = 0;
+let curX = 0, curY = 0;          // last cursor position in canvas pixels
+let decoding = false;
+let queued = null;
+let textMsgs = 0;
+
+/* ---------- helpers ---------- */
+const LOOPBACK = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\]|::1)$/i;
+const PRIVATE = /^(10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})$/;
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function log(msg, level) {
+  const d = new Date();
+  const line = document.createElement('span');
+  line.className = 't';
+  line.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  const body = document.createElement('span');
+  body.className = level || 'info';
+  body.textContent = msg + '\n';
+  logEl.appendChild(line);
+  logEl.appendChild(body);
+  while (logEl.childElementCount > 400) { logEl.removeChild(logEl.firstChild); }
+  logEl.scrollTop = logEl.scrollHeight;
+  if (level === 'bad' || level === 'warn') { logEl.hidden = false; $('blog').textContent = 'Hide log'; }
 }
-function connect(){
-const u=document.getElementById('url').value.trim();
-if(!u)return toast('Enter a server URL');
-document.getElementById('ph').style.display='none';
-cv.style.display='block';
-try{ws=new WebSocket(u)}catch(e){return toast('Invalid URL')}
-ws.binaryType='arraybuffer';
-ws.onopen=()=>{connected=true;setStatus(true);toast('Connected!')};
-ws.onmessage=e=>{
-if(e.data instanceof ArrayBuffer){
-const img=new Image();
-img.onload=()=>{cv.width=img.width;cv.height=img.height;ctx.drawImage(img,0,0);URL.revokeObjectURL(img.src);
-fc++;const n=Date.now();if(n-lt>=1000){document.getElementById('fps').textContent=`FPS: ${fc}`;fc=0;lt=n}
-document.getElementById('res').textContent=`Resolution: ${img.width}x${img.height}`;};
-img.src=URL.createObjectURL(new Blob([e.data],{type:'image/jpeg'}));
-}else{
-try{const d=JSON.parse(e.data);if(d.type==='latency'){const ms=d.t?Math.max(0,Date.now()-d.t):d.ms;document.getElementById('lat').textContent=`Latency: ${ms}ms`}}catch(x){}
-}};
-ws.onclose=()=>{connected=false;setStatus(false);document.getElementById('fps').textContent='FPS: --';document.getElementById('lat').textContent='Latency: --'};
-ws.onerror=()=>toast('Connection error — check URL & server');
+
+function toast(m) {
+  const t = $('toast');
+  t.textContent = m;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 3800);
 }
-function disconnect(){if(ws)ws.close();connected=false;setStatus(false)}
-function toggleFullscreen(){
-const v=document.getElementById('viewer');
-if(document.fullscreenElement||document.webkitFullscreenElement){
-if(document.exitFullscreen)document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
-}else{
-if(v.requestFullscreen)v.requestFullscreen().catch(()=>toast('Fullscreen not supported'));
-else if(v.webkitRequestFullscreen)v.webkitRequestFullscreen();
-}}
-function updateFsBtn(){
-const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);
-const b=document.getElementById('bfs');if(b)b.innerHTML=fs?'⛶ Exit':'⛶ Fullscreen';
+
+function setStatus(state, label) {
+  const s = $('st');
+  s.className = state === 'on' ? 'on' : state === 'busy' ? 'busy' : 'off';
+  s.innerHTML = '<span class="dot"></span>' + label;
+  $('bc').disabled = state !== 'off';
+  $('bd').classList.toggle('hidden', state === 'off');
+  urlInput.disabled = state !== 'off';
 }
-document.addEventListener('fullscreenchange',updateFsBtn);
-document.addEventListener('webkitfullscreenchange',updateFsBtn);
-document.addEventListener('pointerlockchange',()=>{
-locked=!!document.pointerLockElement;
-toast(locked?'Locked — move mouse to control, Esc to release':'Released');
+
+function showCanvas(on) {
+  cv.style.display = on ? 'block' : 'none';
+  phEl.style.display = on ? 'none' : 'block';
+  if (!on) errEl.style.display = 'none';
+}
+
+function showError(title, detail) {
+  errEl.innerHTML = '<b>' + title + '</b>\n' + detail;
+  errEl.style.display = 'block';
+  phEl.style.display = 'block';
+  cv.style.display = 'none';
+}
+
+function closeHint(code, reason) {
+  const hints = {
+    1000: 'Normal closure — the server ended the session.',
+    1001: 'The page or server is going away (server shutdown or reload).',
+    1002: 'WebSocket protocol error — client and server disagree on framing.',
+    1003: 'The server received a data type it cannot handle.',
+    1006: 'No close frame received. This is what a failed handshake always looks like: wrong host/port, nothing listening, mixed content blocked, TLS failure, or the tunnel refused the upgrade. The exact status is in DevTools → Network → WS.',
+    1008: 'Policy violation — the server rejected the connection, usually because of the Origin header.',
+    1009: 'Message too big — the server closed on an oversized frame.',
+    1011: 'The server hit an internal error.',
+    1012: 'The server is restarting.',
+    1013: 'The server is overloaded, try again later.',
+    1015: 'TLS handshake failed (bad, expired, or self-signed certificate).'
+  };
+  return hints[code] || 'No standard meaning for this code.';
+}
+
+/* ---------- URL validation ---------- */
+function inspectUrl(raw) {
+  const out = { url: raw, problems: [], fix: null, fatal: false };
+
+  if (!/^wss?:\/\//i.test(raw)) {
+    out.problems.push('The URL must start with ws:// (plain) or wss:// (TLS).');
+    out.fatal = true;
+    return out;
+  }
+
+  let u;
+  try { u = new URL(raw); } catch (e) {
+    out.problems.push('That is not a parseable URL: ' + e.message);
+    out.fatal = true;
+    return out;
+  }
+
+  const loopback = LOOPBACK.test(u.hostname);
+  const isPrivate = PRIVATE.test(u.hostname);
+
+  // 1. mixed content: an https page cannot open ws:// to a remote host
+  if (location.protocol === 'https:' && u.protocol === 'ws:' && !loopback) {
+    out.problems.push('This page is loaded over https://, so the browser blocks ws:// to a remote host as mixed content. Use wss://.');
+    out.fix = 'wss://' + u.host + u.pathname + u.search;
+    out.fatal = true;
+  }
+
+  // 2. localhost is resolved by the browser's own machine
+  if (loopback && !LOOPBACK.test(location.hostname) && location.protocol !== 'file:') {
+    out.problems.push('This page is served from ' + location.hostname + ', but localhost/127.0.0.1 is the machine running the browser. Use the tunnel host, or open the page on the server PC.');
+    out.fatal = true;
+  }
+  if (loopback && u.port === '8765' && u.protocol === 'wss:') {
+    out.problems.push('wss://localhost:8765 needs a TLS certificate the browser trusts; self-signed ones are rejected. For local use prefer ws://localhost:8765.');
+    out.fix = 'ws://' + u.host;
+  }
+
+  // 3. tunnels serve TLS on 443, never on an arbitrary port
+  if (!loopback && !isPrivate && u.port && u.port !== '443' && u.port !== '80') {
+    out.problems.push('Tunnels (Cloudflare, ngrok, Tailscale Funnel) publish on 443. A :' + u.port + ' suffix will never connect — drop the port and point the tunnel at http://localhost:8765 locally.');
+    out.fix = u.protocol + '//' + u.hostname + u.pathname + u.search;
+  }
+  if (!loopback && !isPrivate && u.protocol === 'ws:' && u.port === '') {
+    out.problems.push('ws:// to a public host is usually blocked or forwarded badly. Use wss://.');
+    out.fix = 'wss://' + u.host + u.pathname + u.search;
+  }
+
+  // 4. path sanity — most tunnels preserve the path you configured
+  if (u.pathname !== '/' && u.pathname !== '') {
+    out.problems.push('The URL has the path "' + u.pathname + '". Only keep it if your tunnel or server expects that exact path.');
+  }
+
+  return out;
+}
+
+/* ---------- connection ---------- */
+function connect() {
+  if (connecting || connected) return;
+  const raw = urlInput.value.trim();
+  if (!raw) return toast('Enter a server URL');
+
+  const check = inspectUrl(raw);
+  $('bfix').classList.toggle('hidden', !check.fix);
+  if (check.fix) $('bfix').dataset.fix = check.fix;
+
+  check.problems.forEach(p => log(p, 'warn'));
+  if (check.fatal) {
+    showError('That URL cannot work from this page', check.problems.join('\n'));
+    return;
+  }
+
+  showCanvas(true);
+  errEl.style.display = 'none';
+  setStatus('busy', 'Connecting…');
+  connecting = true;
+  log('Opening ' + raw, 'info');
+
+  try {
+    ws = new WebSocket(raw);
+  } catch (e) {
+    connecting = false;
+    setStatus('off', 'Disconnected');
+    log('Constructor threw: ' + e.message, 'bad');
+    showError('The browser refused that URL', e.message);
+    return;
+  }
+
+  ws.binaryType = 'arraybuffer';
+
+  ws.onopen = () => {
+    connecting = false;
+    connected = true;
+    setStatus('on', 'Connected');
+    log('Handshake OK — connected to ' + raw, 'ok');
+    toast('Connected!');
+    cv.focus();
+  };
+
+  ws.onmessage = e => {
+    if (typeof e.data === 'string') { handleText(e.data); return; }
+    handleFrame(e.data);
+  };
+
+  ws.onclose = e => {
+    const wasConnected = connected;
+    connecting = false;
+    connected = false;
+    setStatus('off', 'Disconnected');
+    $('fps').textContent = 'FPS: --';
+    $('lat').textContent = 'Latency: --';
+
+    log('Closed — code ' + e.code + ', reason "' + (e.reason || '') + '", clean=' + e.wasClean, e.wasClean ? 'info' : 'bad');
+    log('  ' + closeHint(e.code, e.reason), 'info');
+
+    if (!wasConnected) {
+      showCanvas(false);
+      showError('Connection failed (code ' + e.code + ')',
+        closeHint(e.code, e.reason) +
+        '\n\nQuick checks:\n' +
+        '  1. wscat -c ' + raw + ' from the server machine — if that fails, the server is the problem.\n' +
+        '  2. DevTools → Network → WS: read the HTTP status of the failed handshake. 403/401 = origin/policy rejection, 502 = tunnel cannot reach the server.\n' +
+        '  3. Confirm the server binds 0.0.0.0, not 127.0.0.1, and the tunnel points at http://localhost:8765.');
+      toast('Connection failed — code ' + e.code + ' (see Log)');
+    }
+  };
+
+  ws.onerror = () => {
+    // The event carries no details by design; the console has the handshake error.
+    log('onerror fired — the browser error is in DevTools → Console (it is not exposed to script).', 'bad');
+  };
+}
+
+function disconnect() {
+  if (ws) { try { ws.close(1000, 'user'); } catch (e) {} }
+  ws = null;
+  connecting = false;
+  connected = false;
+  setStatus('off', 'Disconnected');
+  $('fps').textContent = 'FPS: --';
+  $('lat').textContent = 'Latency: --';
+  showCanvas(false);
+  log('Disconnected by user.', 'info');
+}
+
+function send(o) {
+  if (connected && ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(o));
+    return true;
+  }
+  return false;
+}
+
+/* ---------- inbound ---------- */
+function handleText(str) {
+  let d;
+  try { d = JSON.parse(str); } catch (e) {
+    if (textMsgs++ < 3) log('Non-JSON text frame: ' + str.slice(0, 120), 'warn');
+    return;
+  }
+  if (d.type === 'latency') {
+    const ms = d.t ? Math.max(0, Date.now() - d.t) : d.ms;
+    if (typeof ms === 'number') $('lat').textContent = 'Latency: ' + ms + 'ms';
+    return;
+  }
+  if (d.type === 'hello' || d.type === 'welcome') {
+    log('Server says hello: ' + JSON.stringify(d).slice(0, 200), 'ok');
+    return;
+  }
+  if (textMsgs++ < 5) log('Control frame: ' + JSON.stringify(d).slice(0, 160), 'info');
+}
+
+function handleFrame(buf) {
+  if (decoding) { queued = buf; return; }   // drop-and-replace keeps latency low
+  decoding = true;
+  drawFrame(buf).catch(err => log('Frame decode failed: ' + err.message, 'warn'))
+    .finally(() => {
+      decoding = false;
+      const next = queued;
+      queued = null;
+      if (next) handleFrame(next);
+    });
+}
+
+async function drawFrame(buf) {
+  let w, h;
+  if (typeof createImageBitmap === 'function') {
+    const bmp = await createImageBitmap(new Blob([buf], { type: 'image/jpeg' }));
+    w = bmp.width; h = bmp.height;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    ctx.drawImage(bmp, 0, 0);
+    if (bmp.close) bmp.close();
+  } else {
+    const blobUrl = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('not a decodable image'));
+      i.src = blobUrl;
+    }).finally(() => URL.revokeObjectURL(blobUrl));
+    w = img.width; h = img.height;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    ctx.drawImage(img, 0, 0);
+  }
+
+  frames++;
+  const now = Date.now();
+  if (now - fpsAt >= 1000) {
+    $('fps').textContent = 'FPS: ' + Math.round((frames * 1000) / (now - fpsAt));
+    frames = 0;
+    fpsAt = now;
+  }
+  const resText = 'Resolution: ' + w + 'x' + h;
+  if ($('res').textContent !== resText) $('res').textContent = resText;
+}
+
+/* ---------- outbound input ---------- */
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) * (cv.width / r.width));
+  const y = Math.round((e.clientY - r.top) * (cv.height / r.height));
+  return { x: Math.max(0, Math.min(cv.width, x)), y: Math.max(0, Math.min(cv.height, y)) };
+}
+
+function isTyping(e) {
+  const t = e.target;
+  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+}
+
+document.addEventListener('keydown', e => {
+  if (isTyping(e)) {
+    if (e.key === 'Enter' && e.target === urlInput && !connected) connect();
+    return;
+  }
+  if (e.key === 'Escape' && locked) { document.exitPointerLock && document.exitPointerLock(); return; }
+  if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); return; }
+  if (!connected) return;
+  if (['Backspace', ' ', 'Space', 'F5', 'Tab'].indexOf(e.key) !== -1 && document.activeElement === cv) e.preventDefault();
+  send({ type: 'input', action: 'key', key: e.key, code: e.code, pressed: true });
+}, true);
+
+document.addEventListener('keyup', e => {
+  if (isTyping(e) || !connected) return;
+  send({ type: 'input', action: 'key', key: e.key, code: e.code, pressed: false });
+}, true);
+
+cv.addEventListener('mousemove', e => {
+  if (!connected) return;
+  if (locked) {
+    const scaleX = cv.width / cv.clientWidth;
+    const scaleY = cv.height / cv.clientHeight;
+    curX = Math.max(0, Math.min(cv.width, curX + e.movementX * scaleX));
+    curY = Math.max(0, Math.min(cv.height, curY + e.movementY * scaleY));
+    send({ type: 'input', action: 'move', x: Math.round(curX), y: Math.round(curY) });
+  } else {
+    const p = pos(e);
+    curX = p.x; curY = p.y;
+    send({ type: 'input', action: 'move', x: p.x, y: p.y });
+  }
 });
-document.addEventListener('pointerlockerror',()=>{
-locked=false;
-toast('Pointer lock unavailable in this tab/browser');
+
+cv.addEventListener('click', () => {
+  if (locked) { document.exitPointerLock && document.exitPointerLock(); return; }
+  if (!connected) return;
+  const p = { x: Math.round(curX), y: Math.round(curY) };
+  const r = cv.requestPointerLock && cv.requestPointerLock();
+  if (r && r.catch) r.catch(() => toast('Pointer lock unavailable here'));
+  send({ type: 'input', action: 'move', x: p.x, y: p.y });
 });
-function send(o){if(connected&&ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
-document.addEventListener('keydown',e=>{
-if(e.key==='Escape'&&locked){
-document.exitPointerLock?.();
-return;
+
+function buttonName(e) {
+  return e.button === 0 ? 'left' : e.button === 1 ? 'middle' : 'right';
 }
-if(e.key==='F11'){e.preventDefault();toggleFullscreen();return;}
-if(document.activeElement===document.getElementById('url'))return;
-if(['Backspace','Space','F5'].includes(e.key))e.preventDefault();
-send({type:'input',action:'key',key:e.key,code:e.code,pressed:true})});
-document.addEventListener('keyup',e=>{if(document.activeElement===document.getElementById('url'))return;
-send({type:'input',action:'key',key:e.key,code:e.code,pressed:false})});
-cv.addEventListener('click',e=>{
-if(locked){
-document.exitPointerLock?.();
-return;
-}
-cv.requestPointerLock?.();
+
+cv.addEventListener('mousedown', e => {
+  if (!connected) return;
+  const p = locked ? { x: Math.round(curX), y: Math.round(curY) } : pos(e);
+  send({ type: 'input', action: 'click', x: p.x, y: p.y, button: buttonName(e), pressed: true });
 });
-cv.addEventListener('mousemove',e=>{
-if(locked){
-const r=cv.getBoundingClientRect();
-send({type:'input',action:'move',x:Math.round((e.clientX-r.left)*(cv.width/r.width)),y:Math.round((e.clientY-r.top)*(cv.height/r.height))});
-} else {
-const p=pos(e);
-send({type:'input',action:'move',x:p.x,y:p.y});
-}
+
+cv.addEventListener('mouseup', e => {
+  if (!connected) return;
+  const p = locked ? { x: Math.round(curX), y: Math.round(curY) } : pos(e);
+  send({ type: 'input', action: 'click', x: p.x, y: p.y, button: buttonName(e), pressed: false });
 });
-cv.addEventListener('mousedown',e=>{const p=pos(e);const b=e.button===0?'left':e.button===1?'middle':'right';send({type:'input',action:'click',x:p.x,y:p.y,button:b,pressed:true})});
-cv.addEventListener('mouseup',e=>{const p=pos(e);const b=e.button===0?'left':e.button===1?'middle':'right';send({type:'input',action:'click',x:p.x,y:p.y,button:b,pressed:false})});
-cv.addEventListener('wheel',e=>{e.preventDefault();send({type:'input',action:'scroll',delta:e.deltaY})},{passive:false});
-urlInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!connected)connect()});
-setInterval(()=>{if(connected&&ws&&ws.readyState===1)send({action:'ping',t:Date.now()})},2000);
+
+cv.addEventListener('contextmenu', e => { if (connected) e.preventDefault(); });
+
+cv.addEventListener('wheel', e => {
+  if (!connected) return;
+  e.preventDefault();
+  send({ type: 'input', action: 'scroll', delta: e.deltaY, deltaMode: e.deltaMode });
+}, { passive: false });
+
+/* ---------- pointer lock / fullscreen ---------- */
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === cv;
+  toast(locked ? 'Locked — move the mouse to control, Esc to release' : 'Released');
+});
+
+document.addEventListener('pointerlockerror', () => {
+  locked = false;
+  toast('Pointer lock unavailable in this tab/browser');
+});
+
+function toggleFullscreen() {
+  const v = $('viewer');
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } else {
+    if (v.requestFullscreen) v.requestFullscreen().catch(() => toast('Fullscreen not supported'));
+    else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
+  }
+}
+
+function updateFsBtn() {
+  const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  $('bfs').textContent = fs ? '⛶ Exit' : '⛶ Fullscreen';
+}
+
+document.addEventListener('fullscreenchange', updateFsBtn);
+document.addEventListener('webkitfullscreenchange', updateFsBtn);
+
+/* ---------- wiring ---------- */
+$('bc').addEventListener('click', connect);
+$('bd').addEventListener('click', disconnect);
+$('bfs').addEventListener('click', toggleFullscreen);
+
+$('bfix').addEventListener('click', () => {
+  const fix = $('bfix').dataset.fix;
+  if (!fix) return;
+  urlInput.value = fix;
+  $('bfix').classList.add('hidden');
+  log('URL rewritten to ' + fix, 'ok');
+});
+
+$('blog').addEventListener('click', () => {
+  logEl.hidden = !logEl.hidden;
+  $('blog').textContent = logEl.hidden ? 'Log' : 'Hide log';
+});
+
+setInterval(() => {
+  if (!connected || !ws || ws.readyState !== WebSocket.OPEN) return;
+  pingSent = Date.now();
+  send({ action: 'ping', t: pingSent });
+}, 2000);
+
+/* ---------- startup ---------- */
+(function init() {
+  const q = new URLSearchParams(location.search).get('url');
+  if (q) {
+    urlInput.value = q;
+  } else if (location.protocol === 'https:' && !LOOPBACK.test(location.hostname)) {
+    urlInput.value = 'wss://' + location.host;
+  } else {
+    urlInput.value = 'ws://localhost:8765';
+  }
+
+  $('sec').textContent = (window.isSecureContext ? '🔒 secure context' : '⚠ insecure context') +
+    ' · page ' + location.protocol + '//' + (location.host || 'file');
+
+  log('Desktop Viewer ready.', 'info');
+  log('Page origin: ' + (location.origin || 'file://'), 'info');
+  log(window.isSecureContext
+    ? 'Page is a secure context: wss:// works, ws:// only to localhost/127.0.0.1.'
+    : 'Page is not secure: prefer ws:// to a private address.', 'info');
+  log('Tip: the browser console and DevTools → Network → WS hold the handshake status that script code cannot read.', 'info');
+})();
 </script>
 </body>
 </html>
