@@ -66,6 +66,7 @@ canvas{max-width:100%;max-height:100%;border:1px solid #2a2a4a;border-radius:8px
 <span id="lat">Latency: --</span>
 <span class="sep"></span>
 <span id="sec">--</span>
+  <span>Pointer lock: Ctrl+Shift+L · Esc to release</span>
 </div>
 <div class="viewer" id="viewer">
 <div class="ph" id="ph">
@@ -407,6 +408,11 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Escape' && locked) { document.exitPointerLock && document.exitPointerLock(); return; }
+  if (e.key.toLowerCase() === 'l' && e.ctrlKey && e.shiftKey) {
+    e.preventDefault();
+    togglePointerLock();
+    return;
+  }
   if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); return; }
   if (!connected) return;
   if (['Backspace', ' ', 'Space', 'F5', 'Tab'].indexOf(e.key) !== -1 && document.activeElement === cv) e.preventDefault();
@@ -433,14 +439,30 @@ cv.addEventListener('mousemove', e => {
   }
 });
 
+// Clicking the screen no longer activates pointer lock.
+// Use Ctrl+Shift+L to toggle pointer lock when you actually need it.
 cv.addEventListener('click', () => {
-  if (locked) { document.exitPointerLock && document.exitPointerLock(); return; }
   if (!connected) return;
   const p = { x: Math.round(curX), y: Math.round(curY) };
-  const r = cv.requestPointerLock && cv.requestPointerLock();
-  if (r && r.catch) r.catch(() => toast('Pointer lock unavailable here'));
   send({ type: 'input', action: 'move', x: p.x, y: p.y });
 });
+
+function togglePointerLock() {
+  if (!connected) {
+    toast('Connect to the desktop first');
+    return;
+  }
+  if (locked) {
+    if (document.exitPointerLock) document.exitPointerLock();
+    return;
+  }
+  if (!cv.requestPointerLock) {
+    toast('Pointer lock is unavailable in this browser');
+    return;
+  }
+  const result = cv.requestPointerLock();
+  if (result && result.catch) result.catch(() => toast('Pointer lock unavailable here'));
+}
 
 function buttonName(e) {
   return e.button === 0 ? 'left' : e.button === 1 ? 'middle' : 'right';
